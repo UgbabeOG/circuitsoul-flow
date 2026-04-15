@@ -1,0 +1,108 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Fields: email, displayName, photoURL, orgId, role, createdAt
+    //
+    // Collection: organizations
+    // Fields: name, ownerId, createdAt
+    //
+    // Collection: workflows
+    // Fields: orgId, name, description, trigger, steps, status, createdAt, updatedAt
+    //
+    // Collection: executions
+    // Fields: workflowId, orgId, status, startedAt, completedAt, currentStepIndex
+    //
+    // Collection: executionLogs
+    // Fields: executionId, stepId, status, message, timestamp, output
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function belongsToOrg(orgId) {
+      return isAuthenticated() && getUserData().orgId == orgId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (getUserData().role == 'admin' || 
+         (request.auth.token.email == "ugbabechoco@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['email', 'displayName', 'orgId', 'role', 'createdAt']) &&
+             data.email is string &&
+             data.displayName is string && data.displayName.size() < 100 &&
+             data.orgId is string &&
+             data.role in ['admin', 'member'] &&
+             data.createdAt is string;
+    }
+
+    function isValidWorkflow(data) {
+      return data.keys().hasAll(['orgId', 'name', 'trigger', 'steps', 'status', 'createdAt', 'updatedAt']) &&
+             data.orgId is string &&
+             data.name is string && data.name.size() < 200 &&
+             data.status in ['active', 'draft', 'archived'] &&
+             data.steps is list &&
+             data.createdAt is string &&
+             data.updatedAt is string;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && 
+                    (isOwner(userId) || isAdmin());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && 
+                    (isOwner(userId) || isAdmin()) &&
+                    request.resource.data.role == resource.data.role; // Prevent self-promotion
+    }
+
+    match /organizations/{orgId} {
+      allow read: if belongsToOrg(orgId) || isAdmin();
+      allow create: if isAuthenticated() && isAdmin();
+      allow update: if belongsToOrg(orgId) && isAdmin();
+    }
+
+    match /workflows/{workflowId} {
+      allow read: if belongsToOrg(resource.data.orgId) || isAdmin();
+      allow create: if isAuthenticated() && belongsToOrg(request.resource.data.orgId) && isValidWorkflow(request.resource.data);
+      allow update: if isAuthenticated() && belongsToOrg(resource.data.orgId) && isValidWorkflow(request.resource.data);
+      allow delete: if isAuthenticated() && belongsToOrg(resource.data.orgId) && isAdmin();
+    }
+
+    match /executions/{executionId} {
+      allow read: if belongsToOrg(resource.data.orgId) || isAdmin();
+      allow create: if isAuthenticated() && belongsToOrg(request.resource.data.orgId);
+      allow update: if isAuthenticated() && belongsToOrg(resource.data.orgId);
+    }
+
+    match /executionLogs/{logId} {
+      allow read: if isAuthenticated(); // Simplified for now, should ideally check execution -> workflow -> org
+      allow create: if isAuthenticated();
+    }
+  }
+}

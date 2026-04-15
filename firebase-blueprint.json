@@ -1,0 +1,80 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string", "format": "uri" },
+        "orgId": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "member"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "orgId", "role", "createdAt"]
+    },
+    "Organization": {
+      "title": "Organization",
+      "description": "Organization details",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "ownerId", "createdAt"]
+    },
+    "Workflow": {
+      "title": "Workflow",
+      "description": "Workflow automation pipeline",
+      "type": "object",
+      "properties": {
+        "orgId": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "trigger": { "type": "object" },
+        "steps": { "type": "array" },
+        "status": { "type": "string", "enum": ["active", "draft", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orgId", "name", "trigger", "steps", "status", "createdAt", "updatedAt"]
+    },
+    "Execution": {
+      "title": "Execution",
+      "description": "A single run of a workflow",
+      "type": "object",
+      "properties": {
+        "workflowId": { "type": "string" },
+        "orgId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "running", "completed", "failed"] },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "currentStepIndex": { "type": "number" }
+      },
+      "required": ["workflowId", "orgId", "status", "startedAt", "currentStepIndex"]
+    },
+    "ExecutionLog": {
+      "title": "ExecutionLog",
+      "description": "Log entry for a workflow execution",
+      "type": "object",
+      "properties": {
+        "executionId": { "type": "string" },
+        "stepId": { "type": "string" },
+        "status": { "type": "string", "enum": ["success", "error", "info"] },
+        "message": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "output": { "type": "object" }
+      },
+      "required": ["executionId", "status", "message", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": "User", "description": "User profiles" },
+    "/organizations/{orgId}": { "schema": "Organization", "description": "Organization data" },
+    "/workflows/{workflowId}": { "schema": "Workflow", "description": "Workflow definitions" },
+    "/executions/{executionId}": { "schema": "Execution", "description": "Workflow execution records" },
+    "/executionLogs/{logId}": { "schema": "ExecutionLog", "description": "Execution logs" }
+  }
+}

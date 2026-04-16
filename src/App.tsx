@@ -12,6 +12,7 @@ import WorkflowsPage from '@/pages/WorkflowsPage';
 import WorkflowBuilderPage from '@/pages/WorkflowBuilderPage';
 import ExecutionsPage from '@/pages/ExecutionsPage';
 import TemplatesPage from '@/pages/TemplatesPage';
+import SettingsPage from '@/pages/SettingsPage';
 
 export default function App() {
   return (
@@ -67,10 +68,7 @@ export default function App() {
           path="/settings"
           element={
             <DashboardLayout>
-              <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
-                <h2 className="text-xl font-semibold">Settings</h2>
-                <p>Organization and user settings will appear here.</p>
-              </div>
+              <SettingsPage />
             </DashboardLayout>
           }
         />

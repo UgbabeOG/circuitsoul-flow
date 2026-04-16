@@ -31,7 +31,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthProvider';
 import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
@@ -42,13 +42,17 @@ import { cn } from '@/lib/utils';
 const ACTION_TYPES = [
   { type: 'send_email', name: 'Send Email', icon: Mail, color: 'text-blue-500', bg: 'bg-blue-500/10' },
   { type: 'update_data', name: 'Update Data', icon: Database, color: 'text-green-500', bg: 'bg-green-500/10' },
-  { id: 'delay', name: 'Delay', icon: Clock, color: 'text-orange-500', bg: 'bg-orange-500/10' },
+  { type: 'delay', name: 'Delay', icon: Clock, color: 'text-orange-500', bg: 'bg-orange-500/10' },
   { type: 'webhook_call', name: 'Webhook Call', icon: Webhook, color: 'text-purple-500', bg: 'bg-purple-500/10' },
 ];
 
 export default function WorkflowBuilderPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { search } = useLocation();
+  const queryParams = new URLSearchParams(search);
+  const templateId = queryParams.get('template');
+
   const { appUser } = useAuth();
   const [workflow, setWorkflow] = useState<Partial<Workflow>>({
     name: 'Untitled Workflow',
@@ -60,6 +64,36 @@ export default function WorkflowBuilderPage() {
   const [loading, setLoading] = useState(id !== 'new');
   const [saving, setSaving] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
+
+  useEffect(() => {
+    if (id === 'new' && templateId) {
+       // Mock template data
+       if (templateId === 't1') {
+         setWorkflow({
+           name: 'New Customer Onboarding',
+           description: 'Send a welcome email, wait 2 days, and follow up.',
+           status: 'draft',
+           trigger: { type: 'form_submission', config: {} } as any,
+           steps: [
+              { id: 's1', type: 'send_email', name: 'Welcome Email', config: {} },
+              { id: 's2', type: 'delay', name: 'Wait 24 Hours', config: {} },
+              { id: 's3', type: 'send_email', name: 'Follow-up Email', config: {} },
+           ] as any[]
+         });
+       } else if (templateId === 't2') {
+         setWorkflow({
+           name: 'Lead Follow-up Automation',
+           description: 'Tag new leads in your CRM and send an immediate outreach email.',
+           status: 'draft',
+           trigger: { type: 'webhook', config: {} } as any,
+           steps: [
+              { id: 's1', type: 'update_data', name: 'Update CRM Record', config: {} },
+              { id: 's2', type: 'send_email', name: 'Personal Outreach', config: {} },
+           ] as any[]
+         });
+       }
+    }
+  }, [id, templateId]);
 
   useEffect(() => {
     if (id === 'new' || !id) return;

@@ -21,6 +21,8 @@ import {
   CardTitle 
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 
 const templates = [
   {
@@ -68,6 +70,13 @@ const templates = [
 ];
 
 export default function TemplatesPage() {
+  const navigate = useNavigate();
+
+  const handleUseTemplate = (templateId: string) => {
+    toast.success("Creating workflow from template...");
+    navigate(`/workflows/new?template=${templateId}`);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -126,7 +135,10 @@ export default function TemplatesPage() {
               </div>
             </CardContent>
             <CardFooter className="border-t pt-4">
-              <Button className="w-full gap-2">
+              <Button 
+                className="w-full gap-2"
+                onClick={() => handleUseTemplate(template.id)}
+              >
                 <Zap className="w-4 h-4" />
                 Use This Template
               </Button>
